@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>TaskFlow – Dashboard</title>
+<meta name="description" content="Task Assignment System – Role-based management for Admin, Manager, and Team Members"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0d1a;--sb:#11112a;--card:rgba(255,255,255,.055);
+  --border:rgba(255,255,255,.09);--accent:#7c6dfa;--a2:#a855f7;
+  --text:#eeeeff;--muted:#8888aa;--err:#ff6b8a;--ok:#4ade80;--warn:#fbbf24;--info:#60a5fa;
+  --inp:rgba(255,255,255,.06);--hov:rgba(124,109,250,.12);
+  --head:rgba(13,13,26,.9);
+}
+html,body{height:100%;font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+/* Layout */
+.app{display:flex;height:100vh}
+/* Sidebar */
+.sidebar{width:240px;min-width:240px;background:var(--sb);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;padding:20px 0;overflow-y:auto;flex-shrink:0}
+.logo{display:flex;align-items:center;gap:10px;padding:0 18px 26px}
+.logo-ic{width:38px;height:38px;background:linear-gradient(135deg,var(--accent),var(--a2));
+  border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.logo-tx{font-size:1.1rem;font-weight:700}.logo-tx span{color:var(--accent)}
+.nav-sec{padding:0 10px;margin-bottom:6px}
+.nav-lbl{font-size:.65rem;font-weight:700;color:var(--muted);letter-spacing:.9px;
+  text-transform:uppercase;padding:0 8px;margin-bottom:5px}
+.nv{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;
+  cursor:pointer;font-size:.85rem;font-weight:500;color:var(--muted);transition:all .2s;user-select:none}
+.nv:hover{background:var(--hov);color:var(--text)}
+.nv.active{background:linear-gradient(135deg,rgba(124,109,250,.22),rgba(168,85,247,.14));
+  color:var(--accent);border:1px solid rgba(124,109,250,.28)}
+.nv .ni{font-size:17px;width:22px;text-align:center;flex-shrink:0}
+.ndiv{border:none;border-top:1px solid var(--border);margin:10px 10px}
+.sb-foot{margin-top:auto;padding:10px}
+.u-pill{display:flex;align-items:center;gap:10px;padding:10px 12px;
+  background:var(--card);border:1px solid var(--border);border-radius:12px;cursor:pointer;transition:all .2s}
+.u-pill:hover{border-color:var(--accent)}
+.u-av{width:34px;height:34px;background:linear-gradient(135deg,var(--accent),var(--a2));
+  border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.u-nm{font-size:.83rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u-rl{font-size:.7rem;color:var(--muted)}
+/* Main */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{display:flex;align-items:center;justify-content:space-between;
+  padding:14px 26px;border-bottom:1px solid var(--border);background:var(--head);
+  backdrop-filter:blur(10px);flex-shrink:0;gap:12px}
+.pg-title{font-size:1.2rem;font-weight:700;white-space:nowrap}
+.tb-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.content{flex:1;overflow-y:auto;padding:22px 26px}
+/* Page visibility */
+.page{display:none}.page.active{display:block;animation:fin .3s ease}
+@keyframes fin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* Stat cards */
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:22px}
+.sc{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;
+  position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;cursor:default}
+.sc:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.sc::before{content:'';position:absolute;inset:0;opacity:.08;pointer-events:none}
+.sc.blue::before{background:linear-gradient(135deg,#60a5fa,transparent)}
+.sc.purple::before{background:linear-gradient(135deg,#a855f7,transparent)}
+.sc.yellow::before{background:linear-gradient(135deg,#fbbf24,transparent)}
+.sc.green::before{background:linear-gradient(135deg,#4ade80,transparent)}
+.sc.red::before{background:linear-gradient(135deg,#ff6b8a,transparent)}
+.sc.cyan::before{background:linear-gradient(135deg,#22d3ee,transparent)}
+.sc-ic{font-size:24px;margin-bottom:8px}
+.sc-v{font-size:1.9rem;font-weight:800;line-height:1}
+.sc-l{font-size:.75rem;color:var(--muted);margin-top:3px;font-weight:500}
+/* Section header */
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.st{font-size:.95rem;font-weight:700}
+/* Table */
+.tw{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:20px}
+table{width:100%;border-collapse:collapse}
+th{padding:11px 15px;font-size:.72rem;font-weight:600;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.5px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+td{padding:12px 15px;font-size:.85rem;border-bottom:1px solid rgba(255,255,255,.035);vertical-align:middle}
+tr:last-child td{border:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+.er td{text-align:center;color:var(--muted);padding:28px}
+/* Badges */
+.bd{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:20px;font-size:.73rem;font-weight:600}
+.bd-pend{background:rgba(251,191,36,.13);color:#fbbf24;border:1px solid rgba(251,191,36,.3)}
+.bd-prog{background:rgba(96,165,250,.13);color:#60a5fa;border:1px solid rgba(96,165,250,.3)}
+.bd-done{background:rgba(74,222,128,.13);color:#4ade80;border:1px solid rgba(74,222,128,.3)}
+.bd-hi{background:rgba(255,107,138,.13);color:#ff6b8a;border:1px solid rgba(255,107,138,.3)}
+.bd-med{background:rgba(251,191,36,.13);color:#fbbf24;border:1px solid rgba(251,191,36,.3)}
+.bd-lo{background:rgba(74,222,128,.13);color:#4ade80;border:1px solid rgba(74,222,128,.3)}
+.bd-admin{background:rgba(255,107,138,.13);color:#ff6b8a;border:1px solid rgba(255,107,138,.3)}
+.bd-mgr{background:rgba(96,165,250,.13);color:#60a5fa;border:1px solid rgba(96,165,250,.3)}
+.bd-mem{background:rgba(74,222,128,.13);color:#4ade80;border:1px solid rgba(74,222,128,.3)}
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:9px 16px;border:none;border-radius:10px;
+  font-family:'Inter',sans-serif;font-size:.83rem;font-weight:600;cursor:pointer;transition:all .2s;white-space:nowrap}
+.btn-p{background:linear-gradient(135deg,var(--accent),var(--a2));color:#fff;
+  box-shadow:0 4px 14px rgba(124,109,250,.38)}
+.btn-p:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(124,109,250,.55)}
+.btn-g{background:transparent;border:1px solid var(--border);color:var(--muted)}
+.btn-g:hover{background:var(--hov);color:var(--text);border-color:var(--accent)}
+.btn-d{background:rgba(255,107,138,.12);color:var(--err);border:1px solid rgba(255,107,138,.28)}
+.btn-d:hover{background:rgba(255,107,138,.22)}
+.btn-e{background:rgba(124,109,250,.12);color:var(--accent);border:1px solid rgba(124,109,250,.28)}
+.btn-e:hover{background:rgba(124,109,250,.22)}
+.btn-sm{padding:5px 11px;font-size:.76rem}
+/* Filters */
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.flt{padding:5px 13px;border:1px solid var(--border);border-radius:8px;background:transparent;
+  color:var(--muted);font-family:'Inter',sans-serif;font-size:.78rem;font-weight:500;cursor:pointer;transition:all .2s}
+.flt.active,.flt:hover{background:var(--hov);color:var(--text);border-color:var(--accent)}
+/* Search */
+.sw{position:relative}
+.sw input{padding:8px 11px 8px 32px;background:var(--inp);border:1px solid var(--border);
+  border-radius:10px;color:var(--text);font-family:'Inter',sans-serif;font-size:.83rem;outline:none;
+  width:210px;transition:border-color .25s}
+.sw input:focus{border-color:var(--accent)}
+.sw .si{position:absolute;left:9px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:13px}
+/* Progress */
+.pw{background:rgba(255,255,255,.07);border-radius:4px;height:6px;overflow:hidden;margin-top:6px}
+.pb{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--a2));transition:width .7s ease}
+/* Modal */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.68);backdrop-filter:blur(5px);
+  z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
+.ov.open{display:flex;animation:ov2 .2s ease}
+@keyframes ov2{from{opacity:0}to{opacity:1}}
+.modal{background:#191932;border:1px solid var(--border);border-radius:20px;padding:28px;
+  width:520px;max-width:100%;max-height:90vh;overflow-y:auto;animation:mu .25s cubic-bezier(.22,.68,0,1.2)}
+@keyframes mu{from{transform:scale(.93) translateY(18px)}to{transform:none}}
+.m-title{font-size:1.15rem;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:8px}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:500px){.fr{grid-template-columns:1fr}}
+.fg{margin-bottom:13px}
+.fg label{display:block;font-size:.75rem;font-weight:600;color:var(--muted);margin-bottom:5px;letter-spacing:.3px;text-transform:uppercase}
+.fg input,.fg select,.fg textarea{width:100%;padding:10px 13px;background:var(--inp);
+  border:1px solid var(--border);border-radius:10px;color:var(--text);
+  font-family:'Inter',sans-serif;font-size:.85rem;outline:none;transition:border-color .25s,box-shadow .25s;
+  appearance:none;resize:vertical}
+.fg select option{background:#191932;color:#fff}
+.fg input::placeholder,.fg textarea::placeholder{color:var(--muted)}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,109,250,.18)}
+.m-act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+/* Alert bar in modal */
+.ab{padding:9px 13px;border-radius:9px;font-size:.82rem;margin-bottom:12px;font-weight:500;display:none}
+.ab.err{background:rgba(255,107,138,.1);border:1px solid rgba(255,107,138,.3);color:var(--err)}
+.ab.ok{background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.3);color:var(--ok)}
+/* Toast */
+#toast{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:7px}
+.ti{padding:11px 18px;border-radius:12px;font-size:.83rem;font-weight:600;
+  box-shadow:0 8px 24px rgba(0,0,0,.4);animation:tin .3s ease;max-width:300px}
+.ti.ok{background:rgba(74,222,128,.13);border:1px solid rgba(74,222,128,.35);color:var(--ok)}
+.ti.err{background:rgba(255,107,138,.13);border:1px solid rgba(255,107,138,.35);color:var(--err)}
+.ti.info{background:rgba(96,165,250,.13);border:1px solid rgba(96,165,250,.35);color:var(--info)}
+@keyframes tin{from{opacity:0;transform:translateX(50px)}to{opacity:1;transform:none}}
+/* Charts */
+.chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:20px}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px}
+.chart-title{font-size:.88rem;font-weight:700;margin-bottom:14px;color:var(--muted)}
+/* Inline status dropdown */
+.sd{background:var(--inp);border:1px solid var(--border);border-radius:8px;color:var(--text);
+  font-family:'Inter',sans-serif;font-size:.78rem;padding:4px 8px;outline:none;cursor:pointer}
+.sd:focus{border-color:var(--accent)}
+.sd option{background:#191932}
+/* Notification badge */
+.notif{background:var(--err);color:#fff;border-radius:50%;width:18px;height:18px;
+  display:inline-flex;align-items:center;justify-content:center;font-size:.62rem;font-weight:700;margin-left:4px}
+/* Notif panel */
+.notif-list{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:20px;max-height:260px;overflow-y:auto}
+.notif-item{padding:10px 0;border-bottom:1px solid var(--border);font-size:.83rem}
+.notif-item:last-child{border:none}
+.notif-item .nt{font-size:.72rem;color:var(--muted);margin-top:3px}
+/* Scrollbar */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.18)}
+@media(max-width:768px){
+  .sidebar{width:58px;min-width:58px}
+  .logo-tx,.nv .label,.u-nm,.u-rl,.nav-lbl{display:none}
+  .nv{justify-content:center;padding:11px}
+  .content{padding:14px}
+  .sw input{width:140px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<!-- ════ SIDEBAR ════ -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-ic">📋</div>
+    <div class="logo-tx">Task<span>Flow</span></div>
+  </div>
+
+  <!-- MAIN nav (all roles) -->
+  <div class="nav-sec">
+    <div class="nav-lbl">Main</div>
+    <div class="nv active" id="nv-home"   onclick="go('home')">  <span class="ni">🏠</span><span class="label">Dashboard</span></div>
+    <div class="nv" id="nv-tasks"         onclick="go('tasks')"> <span class="ni">✅</span><span class="label">All Tasks</span></div>
+    <div class="nv" id="nv-mytasks"       onclick="go('mytasks')"><span class="ni">👤</span><span class="label">My Tasks</span></div>
+    <div class="nv" id="nv-notif"         onclick="go('notif')"> <span class="ni">🔔</span><span class="label">Notifications<span class="notif" id="notifCount" style="display:none">0</span></span></div>
+  </div>
+
+  <hr class="ndiv"/>
+
+  <!-- MANAGER nav -->
+  <div class="nav-sec" id="mgrNav" style="display:none">
+    <div class="nav-lbl">Manager</div>
+    <div class="nv" id="nv-create"  onclick="go('create')"> <span class="ni">➕</span><span class="label">Create Task</span></div>
+    <div class="nv" id="nv-team"    onclick="go('team')">   <span class="ni">👥</span><span class="label">Team Monitor</span></div>
+    <div class="nv" id="nv-reports" onclick="go('reports')"><span class="ni">📊</span><span class="label">Reports</span></div>
+  </div>
+
+  <!-- ADMIN nav -->
+  <div class="nav-sec" id="adminNav" style="display:none">
+    <div class="nav-lbl">Admin</div>
+    <div class="nv" id="nv-users"     onclick="go('users')">    <span class="ni">🧑‍💼</span><span class="label">Manage Users</span></div>
+    <div class="nv" id="nv-analytics" onclick="go('analytics')"><span class="ni">📈</span><span class="label">Analytics</span></div>
+    <div class="nv" id="nv-team"      onclick="go('team')">     <span class="ni">👥</span><span class="label">Team Monitor</span></div>
+    <div class="nv" id="nv-reports"   onclick="go('reports')">  <span class="ni">📊</span><span class="label">Reports</span></div>
+  </div>
+
+  <div class="sb-foot">
+    <div class="u-pill" onclick="doLogout()">
+      <div class="u-av" id="uAv">?</div>
+      <div style="flex:1;overflow:hidden">
+        <div class="u-nm" id="uNm">—</div>
+        <div class="u-rl" id="uRl">—</div>
+      </div>
+      <span style="color:var(--muted);font-size:12px">↩</span>
+    </div>
+  </div>
+</aside>
+
+<!-- ════ MAIN ════ -->
+<div class="main">
+  <div class="topbar">
+    <div class="pg-title" id="pgTitle">Dashboard</div>
+    <div class="tb-right">
+      <div class="sw"><span class="si">🔍</span><input id="srch" placeholder="Search tasks…" oninput="onSrch(this.value)"/></div>
+      <button class="btn btn-p" id="addBtn" onclick="openTaskModal()" style="display:none">＋ New Task</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ── HOME / OVERVIEW DASHBOARD ── -->
+    <div class="page active" id="pg-home">
+      <div class="sg" id="homeSg"></div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:20px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+          <span style="font-weight:600;font-size:.88rem">Overall Completion Rate</span>
+          <span id="hPct" style="font-weight:800;color:var(--accent);font-size:1rem">0%</span>
+        </div>
+        <div class="pw"><div class="pb" id="hBar" style="width:0%"></div></div>
+        <div style="display:flex;gap:16px;margin-top:10px;font-size:.75rem;color:var(--muted)">
+          <span>⏳ Pending: <b id="hPend" style="color:var(--warn)">0</b></span>
+          <span>🔄 In Progress: <b id="hProg" style="color:var(--info)">0</b></span>
+          <span>✅ Done: <b id="hDone" style="color:var(--ok)">0</b></span>
+        </div>
+      </div>
+      <div class="sh"><div class="st">Recent Tasks</div></div>
+      <div class="tw"><table><thead><tr><th>Task</th><th>Assigned To</th><th>Priority</th><th>Due Date</th><th>Status</th></tr></thead>
+        <tbody id="homeTb"></tbody></table></div>
+    </div>
+
+    <!-- ── ALL TASKS ── -->
+    <div class="page" id="pg-tasks">
+      <div class="sh">
+        <div class="filters" id="taskFilters">
+          <button class="flt active" onclick="fTask('All',this)">All</button>
+          <button class="flt" onclick="fTask('Pending',this)">Pending</button>
+          <button class="flt" onclick="fTask('In Progress',this)">In Progress</button>
+          <button class="flt" onclick="fTask('Completed',this)">Completed</button>
+        </div>
+        <div class="filters">
+          <button class="flt" onclick="fPrio('All',this)" id="pfAll">All Priority</button>
+          <button class="flt" onclick="fPrio('High',this)">🔴 High</button>
+          <button class="flt" onclick="fPrio('Medium',this)">🟡 Medium</button>
+          <button class="flt" onclick="fPrio('Low',this)">🟢 Low</button>
+        </div>
+      </div>
+      <div class="tw"><table><thead><tr>
+        <th>Task</th><th>Description</th><th>Assigned To</th><th>Priority</th><th>Due Date</th><th>Status</th><th>Actions</th>
+      </tr></thead><tbody id="allTb"></tbody></table></div>
+    </div>
+
+    <!-- ── MY TASKS ── -->
+    <div class="page" id="pg-mytasks">
+      <div class="sh">
+        <div class="st">Tasks Assigned to Me</div>
+        <div class="filters" id="myFilters">
+          <button class="flt active" onclick="fMy('All',this)">All</button>
+          <button class="flt" onclick="fMy('Pending',this)">Pending</button>
+          <button class="flt" onclick="fMy('In Progress',this)">In Progress</button>
+          <button class="flt" onclick="fMy('Completed',this)">Completed</button>
+        </div>
+      </div>
+      <div class="tw"><table><thead><tr>
+        <th>Task</th><th>Description</th><th>Priority</th><th>Due Date</th><th>Status</th><th>Update Status</th>
+      </tr></thead><tbody id="myTb"></tbody></table></div>
+    </div>
+
+    <!-- ── NOTIFICATIONS ── -->
+    <div class="page" id="pg-notif">
+      <div class="sh"><div class="st">🔔 Notifications</div><button class="btn btn-g" onclick="clearNotifs()">Clear All</button></div>
+      <div class="notif-list" id="notifList"><div style="color:var(--muted);text-align:center;padding:20px">No notifications</div></div>
+    </div>
+
+    <!-- ── CREATE TASK ── -->
+    <div class="page" id="pg-create">
+      <div style="max-width:600px;margin:0 auto;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:28px">
+        <div class="m-title">➕ Create New Task</div>
+        <div class="ab" id="ctAlert"></div>
+        <div class="fg"><label>Task Title *</label><input id="ctTitle" placeholder="Enter task title"/></div>
+        <div class="fg"><label>Description</label><textarea id="ctDesc" rows="3" placeholder="Describe the task…"></textarea></div>
+        <div class="fr">
+          <div class="fg"><label>Assign To</label>
+            <select id="ctAssignee"><option value="">— Unassigned —</option></select>
+          </div>
+          <div class="fg"><label>Deadline *</label><input id="ctDue" type="date"/></div>
+        </div>
+        <div class="fr">
+          <div class="fg"><label>Priority *</label>
+            <select id="ctPrio"><option value="Low">Low</option><option value="Medium" selected>Medium</option><option value="High">High</option></select>
+          </div>
+          <div class="fg"><label>Status</label>
+            <select id="ctStatus"><option value="Pending" selected>Pending</option><option value="In Progress">In Progress</option><option value="Completed">Completed</option></select>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button class="btn btn-p" onclick="createTaskDirect()">✅ Create Task</button>
+          <button class="btn btn-g" onclick="resetCreateForm()">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TEAM MONITORING ── -->
+    <div class="page" id="pg-team">
+      <div class="sg" id="teamSg"></div>
+      <div class="sh"><div class="st">Team Members Performance</div></div>
+      <div class="tw"><table><thead><tr>
+        <th>Member</th><th>Department</th><th>Total Tasks</th><th>Pending</th><th>In Progress</th><th>Completed</th><th>Rate</th>
+      </tr></thead><tbody id="teamTb"></tbody></table></div>
+    </div>
+
+    <!-- ── REPORTS ── -->
+    <div class="page" id="pg-reports">
+      <div class="chart-grid">
+        <div class="chart-card"><div class="chart-title">Task Status Distribution</div><canvas id="cStatus" height="200"></canvas></div>
+        <div class="chart-card"><div class="chart-title">Priority Breakdown</div><canvas id="cPrio" height="200"></canvas></div>
+        <div class="chart-card" style="grid-column:1/-1"><div class="chart-title">Team Performance (Completion %)</div><canvas id="cTeam" height="150"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ── MANAGE USERS (Admin) ── -->
+    <div class="page" id="pg-users">
+      <div class="sh">
+        <div class="st">User Management</div>
+        <button class="btn btn-p" onclick="openUserModal()">＋ Add User</button>
+      </div>
+      <div class="tw"><table><thead><tr>
+        <th>Name</th><th>Username</th><th>Email</th><th>Department</th><th>Role</th><th>Actions</th>
+      </tr></thead><tbody id="userTb"></tbody></table></div>
+    </div>
+
+    <!-- ── ANALYTICS (Admin) ── -->
+    <div class="page" id="pg-analytics">
+      <div class="sg" id="anSg"></div>
+      <div class="chart-grid">
+        <div class="chart-card"><div class="chart-title">📊 Task Completion Rate</div><canvas id="aDoughnut" height="220"></canvas></div>
+        <div class="chart-card"><div class="chart-title">🎯 Priority Breakdown</div><canvas id="aPrio" height="220"></canvas></div>
+        <div class="chart-card" style="grid-column:1/-1"><div class="chart-title">👥 Team Performance</div><canvas id="aTeam" height="160"></canvas></div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ════ TASK MODAL ════ -->
+<div class="ov" id="tOv">
+  <div class="modal">
+    <div class="m-title" id="tMT">New Task</div>
+    <div class="ab" id="tAl"></div>
+    <input type="hidden" id="tId"/>
+    <div class="fg"><label>Task Title *</label><input id="tTl" placeholder="Enter task title"/></div>
+    <div class="fg"><label>Description</label><textarea id="tDs" rows="2" placeholder="Optional description"></textarea></div>
+    <div class="fr">
+      <div class="fg"><label>Assign To</label><select id="tAss"><option value="">— Unassigned —</option></select></div>
+      <div class="fg"><label>Deadline *</label><input id="tDu" type="date"/></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Priority</label>
+        <select id="tPr"><option value="Low">Low</option><option value="Medium" selected>Medium</option><option value="High">High</option></select>
+      </div>
+      <div class="fg"><label>Status</label>
+        <select id="tSt"><option value="Pending" selected>Pending</option><option value="In Progress">In Progress</option><option value="Completed">Completed</option></select>
+      </div>
+    </div>
+    <div class="m-act">
+      <button class="btn btn-g" onclick="closeTOv()">Cancel</button>
+      <button class="btn btn-p" onclick="saveTask()">Save Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ USER MODAL ════ -->
+<div class="ov" id="uOv">
+  <div class="modal">
+    <div class="m-title" id="uMT">Add User</div>
+    <div class="ab" id="uAl"></div>
+    <input type="hidden" id="uId"/>
+    <div class="fr">
+      <div class="fg"><label>Full Name</label><input id="uNmF" placeholder="Full name"/></div>
+      <div class="fg"><label>Username *</label><input id="uUnF" placeholder="Username"/></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Email</label><input id="uEmF" type="email" placeholder="email@example.com"/></div>
+      <div class="fg"><label>Department</label><input id="uDpF" placeholder="e.g. Engineering"/></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Password *</label><input id="uPwF" type="password" placeholder="Password"/></div>
+      <div class="fg"><label>Role *</label>
+        <select id="uRlF">
+          <option value="TEAM_MEMBER">Team Member</option>
+          <option value="MANAGER">Manager</option>
+          <option value="ADMIN">Admin</option>
+        </select>
+      </div>
+    </div>
+    <div class="m-act">
+      <button class="btn btn-g" onclick="closeUOv()">Cancel</button>
+      <button class="btn btn-p" onclick="saveUser()">Save User</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ──────────────────────────────────────────────
+   STATE
+────────────────────────────────────────────── */
+const API = '/api';
+let cu = null, tasks = [], users = [], analytics = {};
+let tFilter = 'All', pFilter = 'All', myFilter = 'All', srchQ = '';
+let charts = {};
+let notifs = [];
+
+/* ──────────────────────────────────────────────
+   INIT
+────────────────────────────────────────────── */
+function init() {
+  const raw = localStorage.getItem('user');
+  if (!raw) { location.href = '/'; return; }
+  cu = JSON.parse(raw);
+  document.getElementById('uAv').textContent = (cu.name || cu.username)[0].toUpperCase();
+  document.getElementById('uNm').textContent = cu.name || cu.username;
+  document.getElementById('uRl').textContent = fmtRole(cu.role);
+
+  // Show role-specific nav
+  if (cu.role === 'ADMIN') {
+    document.getElementById('adminNav').style.display = 'block';
+    document.getElementById('addBtn').style.display = '';
+  } else if (cu.role === 'MANAGER') {
+    document.getElementById('mgrNav').style.display = 'block';
+    document.getElementById('addBtn').style.display = '';
+  }
+
+  loadAll();
+}
+
+/* ──────────────────────────────────────────────
+   DATA LOADING
+────────────────────────────────────────────── */
+async function loadAll() {
+  await Promise.all([loadTasks(), loadUsers(), loadAnalytics()]);
+  renderHome();
+  renderAllTasks();
+  renderMyTasks();
+  checkNotifs();
+}
+
+async function loadTasks() {
+  try { const r = await fetch(`${API}/tasks`); tasks = await r.json(); } catch { tasks = []; }
+}
+async function loadUsers() {
+  try { const r = await fetch(`${API}/users`); users = await r.json(); } catch { users = []; }
+}
+async function loadAnalytics() {
+  try { const r = await fetch(`${API}/analytics`); analytics = await r.json(); } catch { analytics = {}; }
+}
+
+/* ──────────────────────────────────────────────
+   NAVIGATION
+────────────────────────────────────────────── */
+const pageTitles = {
+  home:'Dashboard', tasks:'All Tasks', mytasks:'My Tasks', notif:'Notifications',
+  create:'Create Task', team:'Team Monitoring', reports:'Reports',
+  users:'Manage Users', analytics:'Analytics'
+};
+
+function go(p) {
+  document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.nv').forEach(x => x.classList.remove('active'));
+  const pg = document.getElementById('pg-' + p);
+  if (pg) pg.classList.add('active');
+  const nv = document.getElementById('nv-' + p);
+  if (nv) nv.classList.add('active');
+  document.getElementById('pgTitle').textContent = pageTitles[p] || p;
+  document.getElementById('srch').parentElement.style.display = ['tasks','mytasks'].includes(p) ? '' : 'none';
+  document.getElementById('addBtn').style.display = (cu.role !== 'TEAM_MEMBER' && ['tasks','home'].includes(p)) ? '' : 'none';
+
+  if (p === 'team')      renderTeam();
+  if (p === 'users')     renderUsers();
+  if (p === 'analytics') renderAnalytics();
+  if (p === 'reports')   renderReports();
+}
+
+/* ──────────────────────────────────────────────
+   HOME DASHBOARD
+────────────────────────────────────────────── */
+function renderHome() {
+  const total = tasks.length;
+  const pend  = tasks.filter(t => t.status === 'Pending').length;
+  const prog  = tasks.filter(t => t.status === 'In Progress').length;
+  const done  = tasks.filter(t => t.status === 'Completed').length;
+  const pct   = total ? Math.round(done / total * 100) : 0;
+
+  // Stat cards differ by role
+  let cards = [];
+  if (cu.role === 'TEAM_MEMBER') {
+    const mine = tasks.filter(t => t.assignee && t.assignee.id === cu.id);
+    cards = [
+      { cls:'blue',   ic:'📋', val:mine.length,  lbl:'My Tasks' },
+      { cls:'yellow', ic:'⏳', val:mine.filter(t=>t.status==='Pending').length, lbl:'Pending' },
+      { cls:'purple', ic:'🔄', val:mine.filter(t=>t.status==='In Progress').length, lbl:'In Progress' },
+      { cls:'green',  ic:'✅', val:mine.filter(t=>t.status==='Completed').length, lbl:'Completed' },
+    ];
+  } else if (cu.role === 'MANAGER') {
+    cards = [
+      { cls:'blue',   ic:'📋', val:total, lbl:'Total Tasks' },
+      { cls:'yellow', ic:'⏳', val:pend,  lbl:'Pending' },
+      { cls:'purple', ic:'🔄', val:prog,  lbl:'In Progress' },
+      { cls:'green',  ic:'✅', val:done,  lbl:'Completed' },
+      { cls:'cyan',   ic:'👥', val:users.filter(u=>u.role==='TEAM_MEMBER').length, lbl:'Team Members' },
+    ];
+  } else {
+    cards = [
+      { cls:'blue',   ic:'📋', val:total,        lbl:'Total Tasks' },
+      { cls:'yellow', ic:'⏳', val:pend,          lbl:'Pending' },
+      { cls:'purple', ic:'🔄', val:prog,          lbl:'In Progress' },
+      { cls:'green',  ic:'✅', val:done,          lbl:'Completed' },
+      { cls:'cyan',   ic:'👥', val:users.length,  lbl:'Total Users' },
+      { cls:'red',    ic:'📊', val:pct + '%',     lbl:'Completion' },
+    ];
+  }
+
+  document.getElementById('homeSg').innerHTML = cards.map(c =>
+    `<div class="sc ${c.cls}"><div class="sc-ic">${c.ic}</div><div class="sc-v">${c.val}</div><div class="sc-l">${c.lbl}</div></div>`
+  ).join('');
+
+  document.getElementById('hPct').textContent = pct + '%';
+  document.getElementById('hBar').style.width = pct + '%';
+  document.getElementById('hPend').textContent = pend;
+  document.getElementById('hProg').textContent = prog;
+  document.getElementById('hDone').textContent = done;
+
+  const recent = (cu.role === 'TEAM_MEMBER'
+    ? tasks.filter(t => t.assignee && t.assignee.id === cu.id)
+    : tasks).slice(-10).reverse();
+
+  document.getElementById('homeTb').innerHTML = recent.length
+    ? recent.map(t => `<tr>
+        <td><b>${esc(t.name)}</b></td>
+        <td>${t.assignee ? esc(t.assignee.name || t.assignee.username) : '<span style="color:var(--muted)">Unassigned</span>'}</td>
+        <td>${prioBd(t.priority)}</td><td>${t.dueDate || '—'}</td>
+        <td>${statBd(t.status)}</td></tr>`).join('')
+    : '<tr class="er"><td colspan="5">No tasks yet.</td></tr>';
+}
+
+/* ──────────────────────────────────────────────
+   ALL TASKS PAGE
+────────────────────────────────────────────── */
+function renderAllTasks() {
+  let list = tasks;
+  if (tFilter !== 'All') list = list.filter(t => t.status === tFilter);
+  if (pFilter !== 'All') list = list.filter(t => t.priority === pFilter);
+  if (srchQ)  list = list.filter(t => t.name.toLowerCase().includes(srchQ));
+
+  const canEdit = cu.role !== 'TEAM_MEMBER';
+  document.getElementById('allTb').innerHTML = list.length ? list.map(t => `<tr>
+    <td><b>${esc(t.name)}</b></td>
+    <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.description || '—')}</td>
+    <td>${t.assignee ? esc(t.assignee.name || t.assignee.username) : '<span style="color:var(--muted)">—</span>'}</td>
+    <td>${prioBd(t.priority)}</td>
+    <td style="white-space:nowrap">${t.dueDate ? deadlineLabel(t.dueDate) : '—'}</td>
+    <td>${statBd(t.status)}</td>
+    <td style="white-space:nowrap">
+      ${canEdit
+        ? `<button class="btn btn-e btn-sm" onclick="editTask(${t.id})">✏️</button>
+           <button class="btn btn-d btn-sm" onclick="delTask(${t.id})" style="margin-left:4px">🗑️</button>`
+        : `<select class="sd" onchange="qStatus(${t.id},this.value)">
+             <option ${t.status==='Pending'?'selected':''}>Pending</option>
+             <option ${t.status==='In Progress'?'selected':''}>In Progress</option>
+             <option ${t.status==='Completed'?'selected':''}>Completed</option>
+           </select>`}
+    </td></tr>`).join('')
+    : '<tr class="er"><td colspan="7">No tasks found.</td></tr>';
+}
+
+function fTask(f, btn) {
+  tFilter = f;
+  document.querySelectorAll('#taskFilters .flt').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAllTasks();
+}
+function fPrio(f, btn) {
+  pFilter = f;
+  document.querySelectorAll('#pg-tasks .filters:last-child .flt').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAllTasks();
+}
+function onSrch(q) { srchQ = q.toLowerCase(); renderAllTasks(); renderMyTasks(); }
+
+/* ──────────────────────────────────────────────
+   MY TASKS PAGE
+────────────────────────────────────────────── */
+function renderMyTasks() {
+  let list = tasks.filter(t => t.assignee && t.assignee.id === cu.id);
+  if (myFilter !== 'All') list = list.filter(t => t.status === myFilter);
+  if (srchQ) list = list.filter(t => t.name.toLowerCase().includes(srchQ));
+
+  document.getElementById('myTb').innerHTML = list.length ? list.map(t => `<tr>
+    <td><b>${esc(t.name)}</b></td>
+    <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.description || '—')}</td>
+    <td>${prioBd(t.priority)}</td>
+    <td style="white-space:nowrap">${t.dueDate ? deadlineLabel(t.dueDate) : '—'}</td>
+    <td>${statBd(t.status)}</td>
+    <td>
+      <select class="sd" onchange="qStatus(${t.id},this.value)">
+        <option ${t.status==='Pending'?'selected':''}>Pending</option>
+        <option ${t.status==='In Progress'?'selected':''}>In Progress</option>
+        <option ${t.status==='Completed'?'selected':''}>Completed</option>
+      </select>
+    </td></tr>`).join('')
+    : '<tr class="er"><td colspan="6">No tasks assigned to you.</td></tr>';
+}
+
+function fMy(f, btn) {
+  myFilter = f;
+  document.querySelectorAll('#myFilters .flt').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderMyTasks();
+}
+
+async function qStatus(id, status) {
+  await fetch(`${API}/tasks/${id}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status}) });
+  await refresh(); toast('Status updated', 'ok');
+}
+
+/* ──────────────────────────────────────────────
+   TASK CRUD
+────────────────────────────────────────────── */
+function openTaskModal(task = null) {
+  document.getElementById('tId').value = task ? task.id : '';
+  document.getElementById('tMT').textContent = task ? '✏️ Edit Task' : '➕ New Task';
+  document.getElementById('tTl').value = task ? task.name : '';
+  document.getElementById('tDs').value = task ? task.description || '' : '';
+  document.getElementById('tDu').value = task ? task.dueDate || '' : '';
+  document.getElementById('tPr').value = task ? task.priority : 'Medium';
+  document.getElementById('tSt').value = task ? task.status : 'Pending';
+  const sel = document.getElementById('tAss');
+  sel.innerHTML = '<option value="">— Unassigned —</option>' +
+    users.map(u => `<option value="${u.id}" ${task && task.assignee && task.assignee.id === u.id ? 'selected' : ''}>${esc(u.name || u.username)} (${fmtRole(u.role)})</option>`).join('');
+  const al = document.getElementById('tAl'); al.style.display = 'none';
+  document.getElementById('tOv').classList.add('open');
+}
+function closeTOv() { document.getElementById('tOv').classList.remove('open'); }
+
+async function saveTask() {
+  const id   = document.getElementById('tId').value;
+  const name = document.getElementById('tTl').value.trim();
+  const desc = document.getElementById('tDs').value.trim();
+  const due  = document.getElementById('tDu').value;
+  const prio = document.getElementById('tPr').value;
+  const stat = document.getElementById('tSt').value;
+  const ass  = document.getElementById('tAss').value;
+  const al   = document.getElementById('tAl');
+  if (!name || !due) { al.className='ab err'; al.textContent='⚠️ Title and deadline required.'; al.style.display='block'; return; }
+  const body = { name, description: desc, dueDate: due, priority: prio, status: stat };
+  if (ass) body.assignee = { id: parseInt(ass) };
+  const r = await fetch(id ? `${API}/tasks/${id}` : `${API}/tasks`,
+    { method: id ? 'PUT' : 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  if (r.ok) {
+    closeTOv();
+    if (ass) addNotif(`Task "${name}" assigned`);
+    await refresh(); toast(id ? 'Task updated!' : 'Task created!', 'ok');
+  } else { al.className='ab err'; al.textContent='❌ Save failed.'; al.style.display='block'; }
+}
+
+function editTask(id) { openTaskModal(tasks.find(t => t.id === id)); }
+
+async function delTask(id) {
+  if (!confirm('Delete this task?')) return;
+  await fetch(`${API}/tasks/${id}`, { method:'DELETE' });
+  await refresh(); toast('Task deleted', 'ok');
+}
+
+/* ── Create Task page (inline form) ── */
+function resetCreateForm() {
+  ['ctTitle','ctDesc','ctAssignee','ctDue'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('ctPrio').value = 'Medium';
+  document.getElementById('ctStatus').value = 'Pending';
+}
+async function createTaskDirect() {
+  const name = document.getElementById('ctTitle').value.trim();
+  const desc = document.getElementById('ctDesc').value.trim();
+  const due  = document.getElementById('ctDue').value;
+  const prio = document.getElementById('ctPrio').value;
+  const stat = document.getElementById('ctStatus').value;
+  const ass  = document.getElementById('ctAssignee').value;
+  const al   = document.getElementById('ctAlert');
+  if (!name || !due) { al.className='ab err'; al.textContent='⚠️ Title and deadline required.'; al.style.display='block'; return; }
+  const body = { name, description: desc, dueDate: due, priority: prio, status: stat };
+  if (ass) body.assignee = { id: parseInt(ass) };
+  const r = await fetch(`${API}/tasks`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  if (r.ok) {
+    al.className='ab ok'; al.textContent='✅ Task created!'; al.style.display='block';
+    if (ass) addNotif(`Task "${name}" assigned`);
+    resetCreateForm(); await refresh();
+    setTimeout(() => { al.style.display='none'; }, 3000);
+  } else { al.className='ab err'; al.textContent='❌ Failed.'; al.style.display='block'; }
+}
+// Populate Create Task page assignee dropdown
+function populateCreateAssignee() {
+  const sel = document.getElementById('ctAssignee');
+  sel.innerHTML = '<option value="">— Unassigned —</option>' +
+    users.map(u => `<option value="${u.id}">${esc(u.name || u.username)}</option>`).join('');
+}
+
+/* ──────────────────────────────────────────────
+   TEAM MONITORING
+────────────────────────────────────────────── */
+function renderTeam() {
+  const members = users.filter(u => u.role === 'TEAM_MEMBER');
+  // Stats at top
+  const cdata = analytics.memberStats || members.map(u => {
+    const ut = tasks.filter(t => t.assignee && t.assignee.id === u.id);
+    return { name: u.name || u.username, total: ut.length,
+      pending: ut.filter(t=>t.status==='Pending').length,
+      inProgress: ut.filter(t=>t.status==='In Progress').length,
+      completed: ut.filter(t=>t.status==='Completed').length,
+      rate: ut.length ? Math.round(ut.filter(t=>t.status==='Completed').length/ut.length*100):0 };
+  });
+
+  document.getElementById('teamSg').innerHTML = [
+    {cls:'cyan',ic:'👥',val:members.length,lbl:'Team Members'},
+    {cls:'blue',ic:'📋',val:tasks.length,lbl:'Total Tasks'},
+    {cls:'yellow',ic:'⏳',val:tasks.filter(t=>t.status==='Pending').length,lbl:'Pending'},
+    {cls:'green',ic:'✅',val:tasks.filter(t=>t.status==='Completed').length,lbl:'Completed'},
+  ].map(c=>`<div class="sc ${c.cls}"><div class="sc-ic">${c.ic}</div><div class="sc-v">${c.val}</div><div class="sc-l">${c.lbl}</div></div>`).join('');
+
+  document.getElementById('teamTb').innerHTML = cdata.length ? cdata.map(m => `<tr>
+    <td><div style="display:flex;align-items:center;gap:8px">
+      <div style="width:30px;height:30px;background:linear-gradient(135deg,var(--accent),var(--a2));border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;flex-shrink:0">${(m.name||m.username)[0].toUpperCase()}</div>
+      <b>${esc(m.name || m.username)}</b></div></td>
+    <td>${esc(m.department||'—')}</td>
+    <td><b>${m.total}</b></td>
+    <td><span style="color:var(--warn)">${m.pending}</span></td>
+    <td><span style="color:var(--info)">${m.inProgress}</span></td>
+    <td><span style="color:var(--ok)">${m.completed}</span></td>
+    <td><div style="min-width:90px">
+      <div style="display:flex;justify-content:space-between;font-size:.75rem"><span>${m.rate}%</span></div>
+      <div class="pw"><div class="pb" style="width:${m.rate}%"></div></div>
+    </div></td></tr>`).join('')
+    : '<tr class="er"><td colspan="7">No team members found.</td></tr>';
+}
+
+/* ──────────────────────────────────────────────
+   REPORTS (Chart.js)
+────────────────────────────────────────────── */
+function renderReports() {
+  const pend = tasks.filter(t=>t.status==='Pending').length;
+  const prog = tasks.filter(t=>t.status==='In Progress').length;
+  const done = tasks.filter(t=>t.status==='Completed').length;
+
+  dChart('cStatus', 'doughnut',
+    ['Pending','In Progress','Completed'],
+    [pend, prog, done],
+    ['#fbbf24','#60a5fa','#4ade80']);
+
+  dChart('cPrio', 'bar',
+    ['High','Medium','Low'],
+    [tasks.filter(t=>t.priority==='High').length, tasks.filter(t=>t.priority==='Medium').length, tasks.filter(t=>t.priority==='Low').length],
+    ['#ff6b8a','#fbbf24','#4ade80']);
+
+  const members = users.filter(u=>u.role==='TEAM_MEMBER');
+  const mNames  = members.map(u=>u.name||u.username);
+  const mRates  = members.map(u=>{
+    const ut=tasks.filter(t=>t.assignee&&t.assignee.id===u.id);
+    return ut.length?Math.round(ut.filter(t=>t.status==='Completed').length/ut.length*100):0;
+  });
+  dChart('cTeam','bar',mNames,mRates,['#7c6dfa']);
+}
+
+/* ──────────────────────────────────────────────
+   ANALYTICS (Admin)
+────────────────────────────────────────────── */
+function renderAnalytics() {
+  const an = analytics;
+  document.getElementById('anSg').innerHTML = [
+    {cls:'blue',  ic:'📋',val:an.totalTasks||0,     lbl:'Total Tasks'},
+    {cls:'yellow',ic:'⏳',val:an.pendingTasks||0,    lbl:'Pending'},
+    {cls:'purple',ic:'🔄',val:an.inProgressTasks||0, lbl:'In Progress'},
+    {cls:'green', ic:'✅',val:an.completedTasks||0,  lbl:'Completed'},
+    {cls:'cyan',  ic:'👥',val:an.totalUsers||0,      lbl:'Total Users'},
+    {cls:'red',   ic:'📊',val:(an.completionRate||0)+'%',lbl:'Completion Rate'},
+  ].map(c=>`<div class="sc ${c.cls}"><div class="sc-ic">${c.ic}</div><div class="sc-v">${c.val}</div><div class="sc-l">${c.lbl}</div></div>`).join('');
+
+  const pend=an.pendingTasks||0, prog=an.inProgressTasks||0, done=an.completedTasks||0;
+  dChart('aDoughnut','doughnut',['Pending','In Progress','Completed'],[pend,prog,done],['#fbbf24','#60a5fa','#4ade80']);
+
+  const bp = an.byPriority||{High:0,Medium:0,Low:0};
+  dChart('aPrio','bar',['High','Medium','Low'],[bp.High,bp.Medium,bp.Low],['#ff6b8a','#fbbf24','#4ade80']);
+
+  const ms = an.memberStats||[];
+  dChart('aTeam','bar',ms.map(m=>m.name||m.username),ms.map(m=>m.rate),['#7c6dfa'],true);
+}
+
+/* ── Chart helper ── */
+function dChart(id, type, labels, data, colors, indexed=false) {
+  if (charts[id]) { charts[id].destroy(); }
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  charts[id] = new Chart(ctx, {
+    type,
+    data: {
+      labels,
+      datasets: [{
+        data,
+        backgroundColor: data.map((_,i)=>colors[i%colors.length]+'bb'),
+        borderColor:     data.map((_,i)=>colors[i%colors.length]),
+        borderWidth: 1.5,
+        borderRadius: type==='bar'?6:0,
+      }]
+    },
+    options: {
+      responsive:true,
+      plugins: {
+        legend: { labels:{ color:'#a0a0c0', font:{family:'Inter',size:12} } }
+      },
+      scales: type==='bar' ? {
+        x:{ ticks:{color:'#8888aa'}, grid:{color:'rgba(255,255,255,.04)'} },
+        y:{ ticks:{color:'#8888aa'}, grid:{color:'rgba(255,255,255,.04)'}, beginAtZero:true }
+      } : {}
+    }
+  });
+}
+
+/* ──────────────────────────────────────────────
+   USER MANAGEMENT (Admin)
+────────────────────────────────────────────── */
+function renderUsers() {
+  document.getElementById('userTb').innerHTML = users.length ? users.map(u => `<tr>
+    <td><b>${esc(u.name||'—')}</b></td>
+    <td>${esc(u.username)}</td>
+    <td>${esc(u.email||'—')}</td>
+    <td>${esc(u.department||'—')}</td>
+    <td>${roleBd(u.role)}</td>
+    <td style="white-space:nowrap">
+      <button class="btn btn-e btn-sm" onclick="editUser(${u.id})">✏️ Edit</button>
+      <button class="btn btn-d btn-sm" onclick="delUser(${u.id})" style="margin-left:4px">🗑️</button>
+    </td></tr>`).join('')
+    : '<tr class="er"><td colspan="6">No users found.</td></tr>';
+}
+
+function openUserModal(u = null) {
+  document.getElementById('uId').value = u ? u.id : '';
+  document.getElementById('uMT').textContent = u ? '✏️ Edit User' : '➕ Add User';
+  document.getElementById('uNmF').value = u ? u.name || '' : '';
+  document.getElementById('uUnF').value = u ? u.username : '';
+  document.getElementById('uEmF').value = u ? u.email || '' : '';
+  document.getElementById('uDpF').value = u ? u.department || '' : '';
+  document.getElementById('uPwF').value = '';
+  document.getElementById('uRlF').value = u ? u.role : 'TEAM_MEMBER';
+  const al = document.getElementById('uAl'); al.style.display = 'none';
+  document.getElementById('uOv').classList.add('open');
+}
+function closeUOv() { document.getElementById('uOv').classList.remove('open'); }
+function editUser(id) { openUserModal(users.find(u => u.id === id)); }
+
+async function saveUser() {
+  const id  = document.getElementById('uId').value;
+  const nm  = document.getElementById('uNmF').value.trim();
+  const un  = document.getElementById('uUnF').value.trim();
+  const em  = document.getElementById('uEmF').value.trim();
+  const dp  = document.getElementById('uDpF').value.trim();
+  const pw  = document.getElementById('uPwF').value;
+  const rl  = document.getElementById('uRlF').value;
+  const al  = document.getElementById('uAl');
+  if (!un) { al.className='ab err'; al.textContent='⚠️ Username required.'; al.style.display='block'; return; }
+  if (!id && !pw) { al.className='ab err'; al.textContent='⚠️ Password required for new user.'; al.style.display='block'; return; }
+  const body = { name:nm, username:un, email:em, department:dp, role:rl };
+  if (pw) body.password = pw;
+  const url = id ? `${API}/users/${id}` : `${API}/auth/register`;
+  const r = await fetch(url, { method: id ? 'PUT' : 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  const d = await r.json();
+  if (r.ok && d.success !== false) {
+    closeUOv(); await loadUsers(); renderUsers(); toast(id ? 'User updated!' : 'User added!', 'ok');
+  } else { al.className='ab err'; al.textContent='❌ '+(d.message||'Failed.'); al.style.display='block'; }
+}
+
+async function delUser(id) {
+  if (!confirm('Delete this user? Their tasks will become unassigned.')) return;
+  const r = await fetch(`${API}/users/${id}`, { method:'DELETE' });
+  if (r.ok) { await loadUsers(); renderUsers(); toast('User deleted', 'ok'); }
+  else toast('Cannot delete user', 'err');
+}
+
+/* ──────────────────────────────────────────────
+   NOTIFICATIONS
+────────────────────────────────────────────── */
+function addNotif(msg) {
+  notifs.unshift({ msg, time: new Date().toLocaleTimeString() });
+  checkNotifs();
+}
+function checkNotifs() {
+  const cnt = document.getElementById('notifCount');
+  const overdue = tasks.filter(t => t.dueDate && new Date(t.dueDate) < new Date() && t.status !== 'Completed');
+  const all = [...notifs, ...overdue.map(t => ({ msg:`⚠️ OVERDUE: "${t.name}" was due ${t.dueDate}`, time:'' }))];
+  if (all.length > 0) { cnt.style.display=''; cnt.textContent = all.length > 9 ? '9+' : all.length; }
+  else { cnt.style.display='none'; }
+  document.getElementById('notifList').innerHTML = all.length
+    ? all.map(n=>`<div class="notif-item">🔔 ${esc(n.msg)}<div class="nt">${n.time}</div></div>`).join('')
+    : '<div style="color:var(--muted);text-align:center;padding:20px">No notifications</div>';
+}
+function clearNotifs() { notifs = []; checkNotifs(); toast('Notifications cleared', 'info'); }
+
+/* ──────────────────────────────────────────────
+   HELPERS
+────────────────────────────────────────────── */
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function fmtRole(r){return r==='TEAM_MEMBER'?'Team Member':r==='MANAGER'?'Manager':'Admin'}
+function statBd(s){
+  if(s==='Pending')    return '<span class="bd bd-pend">⏳ Pending</span>';
+  if(s==='In Progress')return '<span class="bd bd-prog">🔄 In Progress</span>';
+  return '<span class="bd bd-done">✅ Completed</span>';
+}
+function prioBd(p){
+  if(p==='High')  return '<span class="bd bd-hi">🔴 High</span>';
+  if(p==='Medium')return '<span class="bd bd-med">🟡 Medium</span>';
+  return '<span class="bd bd-lo">🟢 Low</span>';
+}
+function roleBd(r){
+  if(r==='ADMIN')  return '<span class="bd bd-admin">👑 Admin</span>';
+  if(r==='MANAGER')return '<span class="bd bd-mgr">🎯 Manager</span>';
+  return '<span class="bd bd-mem">👤 Member</span>';
+}
+function deadlineLabel(d) {
+  const diff = Math.ceil((new Date(d) - new Date()) / 86400000);
+  const cls = diff < 0 ? 'color:var(--err)' : diff <= 2 ? 'color:var(--warn)' : '';
+  return `<span style="${cls}">${d}${diff < 0 ? ' ⚠️' : diff <= 2 ? ' 🔔' : ''}</span>`;
+}
+function toast(msg, type='ok', ms=3000){
+  const d=document.getElementById('toast');
+  const el=document.createElement('div'); el.className=`ti ${type}`;
+  el.textContent=(type==='ok'?'✅ ':type==='err'?'❌ ':'ℹ️ ')+msg;
+  d.appendChild(el); setTimeout(()=>el.remove(), ms);
+}
+function doLogout(){ localStorage.removeItem('user'); location.href='/'; }
+async function refresh(){
+  await loadAll();
+  renderHome(); renderAllTasks(); renderMyTasks();
+}
+
+/* ── Close modals on backdrop click ── */
+document.getElementById('tOv').addEventListener('click', e=>{ if(e.target===e.currentTarget)closeTOv(); });
+document.getElementById('uOv').addEventListener('click', e=>{ if(e.target===e.currentTarget)closeUOv(); });
+
+/* ── Init ── */
+init();
+</script>
+</body>
+</html>

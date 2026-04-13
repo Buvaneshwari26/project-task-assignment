@@ -1,0 +1,17 @@
+com\taskmanager\TaskAssignmentApplication.class
+com\taskmanager\controller\MainWebController.class
+com\taskmanager\repository\TaskRepository.class
+com\taskmanager\controller\TaskWebController.class
+com\taskmanager\repository\UserRepository.class
+com\taskmanager\service\UserService.class
+com\taskmanager\model\Role.class
+com\taskmanager\controller\AuthController.class
+com\taskmanager\controller\DashboardController.class
+com\taskmanager\config\DataInitializer.class
+com\taskmanager\model\User.class
+com\taskmanager\controller\AdminController.class
+com\taskmanager\controller\AnalyticsController.class
+com\taskmanager\service\TaskService.class
+com\taskmanager\controller\UserRestController.class
+com\taskmanager\model\Task.class
+com\taskmanager\controller\TaskRestController.class

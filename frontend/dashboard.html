@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager - Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 10px 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .greeting { font-size: 18px; font-weight: bold; }
+        .logout-btn { background: #dc3545; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; }
+        .container { margin-top: 20px; }
+        table { width: 100%; border-collapse: collapse; background: white; margin-top: 20px; }
+        th, td { padding: 10px; border: 1px solid #ddd; text-align: left; }
+        th { background-color: #f8f9fa; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="greeting" id="greetingUser">Welcome!</div>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+
+    <div class="container">
+        <h2>Your Tasks</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Task Name</th>
+                    <th>Description</th>
+                    <th>Priority</th>
+                    <th>Due Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="taskTableBody">
+                <!-- Tasks will be populated here by JS -->
+            </tbody>
+        </table>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        requireAuth();
+        
+        const user = getUser();
+        document.getElementById('greetingUser').textContent = `Welcome, ${user.username}!`;
+
+        async function loadTasks() {
+            try {
+                // Fetching tasks. Since we are using standard REST API, we can get list of tasks
+                const response = await fetch(`${API_BASE}/tasks`);
+                const tasks = await response.json();
+                
+                const tbody = document.getElementById('taskTableBody');
+                tbody.innerHTML = '';
+                
+                // Filter tasks to only show ones assigned to current user, depending on business logic
+                tasks.forEach(task => {
+                    if(task.assignee && task.assignee.id === user.id) {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${task.name}</td>
+                            <td>${task.description}</td>
+                            <td>${task.priority}</td>
+                            <td>${task.dueDate}</td>
+                            <td><b>${task.status}</b></td>
+                        `;
+                        tbody.appendChild(tr);
+                    }
+                });
+                
+                if(tbody.innerHTML === '') {
+                    tbody.innerHTML = '<tr><td colspan="5">No tasks found.</td></tr>';
+                }
+            } catch (err) {
+                console.error("Failed to load tasks", err);
+            }
+        }
+        
+        loadTasks();
+    </script>
+</body>
+</html>
